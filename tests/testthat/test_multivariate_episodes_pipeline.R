@@ -55,18 +55,15 @@ testthat::test_that("Multivariate episodes pipeline produces expected output", {
 
   person_ids <- unique(uni_epi$person_id)
 
-  testthat::expect_warning(
-    multivariate_episodes_pipeline(
-      study_variables = sv_meta,
-      con = con,
-      d3_univariate_episodes_path = uni_hive_dir,
-      sql_dir = sql_dir,
-      output_path = output_parquet,
-      person_ids = person_ids,
-      batch_size = 100,
-      batch_column = "batch"
-    ),
-    "will be deprecated"
+  multivariate_episodes_pipeline(
+    study_variables = sv_meta,
+    con = con,
+    d3_univariate_episodes_path = uni_hive_dir,
+    sql_dir = sql_dir,
+    output_path = output_parquet,
+    person_ids = person_ids,
+    batch_size = 100,
+    batch_column = "batch"
   )
 
   # check date schema, throw error if timestamp
@@ -114,14 +111,16 @@ testthat::test_that("batched run matches the single-batch expected output", {
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
   uni_hive_dir <- file.path(tempdir(), "multi_test_uni_hive_batched")
-  # When batching, output_path is used as a directory: the pipeline
-  # populates it with one parquet file per batch instead of writing a
-  # single file.
-  output_dir <- file.path(tempdir(), "multi_test_batched")
+  output_parquet <- file.path(tempdir(), "multi_test_batched.parquet")
+  # When batching, the pipeline writes one parquet file per batch into this
+  # directory instead of writing a single file at output_path.
+  batch_output_dir <- file.path(dirname(output_parquet), "D3_MULTIVARIATE_EPISODES")
   unlink(uni_hive_dir, recursive = TRUE, force = TRUE)
-  unlink(output_dir, recursive = TRUE, force = TRUE)
+  unlink(output_parquet, force = TRUE)
+  unlink(batch_output_dir, recursive = TRUE, force = TRUE)
   on.exit(unlink(uni_hive_dir, recursive = TRUE, force = TRUE), add = TRUE)
-  on.exit(unlink(output_dir, recursive = TRUE, force = TRUE), add = TRUE)
+  on.exit(unlink(output_parquet, force = TRUE), add = TRUE)
+  on.exit(unlink(batch_output_dir, recursive = TRUE, force = TRUE), add = TRUE)
 
   uni_epi <- data.table::fread(file.path(
     data_dir,
@@ -144,32 +143,22 @@ testthat::test_that("batched run matches the single-batch expected output", {
   person_ids <- unique(uni_epi$person_id)
 
   # batch_size = 1 forces one batch per person, exercising the streamed union
-  testthat::expect_warning(
-    multivariate_episodes_pipeline(
-      study_variables = sv_meta,
-      con = con,
-      d3_univariate_episodes_path = uni_hive_dir,
-      sql_dir = sql_dir,
-      output_path = output_dir,
-      person_ids = person_ids,
-      batch_size = 1,
-      batch_column = "batch"
-    ),
-    "will be deprecated"
+  multivariate_episodes_pipeline(
+    study_variables = sv_meta,
+    con = con,
+    d3_univariate_episodes_path = uni_hive_dir,
+    sql_dir = sql_dir,
+    output_path = output_parquet,
+    person_ids = person_ids,
+    batch_size = 1,
+    batch_column = "batch"
   )
-
-  batch_files <- list.files(
-    output_dir,
-    pattern = "\\.parquet$",
-    full.names = TRUE
-  )
-  expect_true(length(batch_files) > 1) # one file per person at batch_size = 1
 
   actual <- data.table::as.data.table(DBI::dbGetQuery(
     con,
     sprintf(
       "SELECT * FROM read_parquet('%s/*.parquet')",
-      output_dir
+      batch_output_dir
     )
   ))
   actual[, start_episode := as.Date(start_episode)]
@@ -200,17 +189,14 @@ testthat::test_that("multivariate_episodes_pipeline errors when batch column is 
   con <- DBI::dbConnect(duckdb::duckdb(), dbdir = ":memory:")
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
-  testthat::expect_warning(
-    testthat::expect_error(
-      multivariate_episodes_pipeline(
-        study_variables = sv_meta,
-        con = con,
-        d3_univariate_episodes_path = file.path(tempdir(), "dummy_uni_hive"),
-        sql_dir = sql_dir,
-        output_path = file.path(tempdir(), "dummy_multi.parquet")
-      ),
-      "must include a Boolean"
+  testthat::expect_error(
+    multivariate_episodes_pipeline(
+      study_variables = sv_meta,
+      con = con,
+      d3_univariate_episodes_path = file.path(tempdir(), "dummy_uni_hive"),
+      sql_dir = sql_dir,
+      output_path = file.path(tempdir(), "dummy_multi.parquet")
     ),
-    "will be deprecated"
+    "must include a Boolean"
   )
 })

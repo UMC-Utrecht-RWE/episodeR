@@ -5,12 +5,6 @@
 ##' Variables flagged for batching in study_variables are processed
 ##' in person_id batches; remaining variables are processed in one pass.
 ##'
-##' @section Upcoming deprecation:
-##' `univariate_episodes_pipeline()` will be deprecated in a future release
-##' in favour of [create_univariate_episodes()], which runs the same SQL
-##' steps in a more efficient way. It is not yet deprecated, but new code
-##' should prefer [create_univariate_episodes()].
-##'
 ##' @param study_variables Data frame with variable metadata including
 ##' concept_id, variable_id, and a Boolean batching column.
 ##' @param con DBI connection used to execute SQL pipeline steps.
@@ -44,24 +38,17 @@
 #' @import data.table
 #' @export
 univariate_episodes_pipeline <- function(
-  study_variables,
-  con,
-  person_ids = NULL,
-  concepts_table = "D3_CONCEPTS",
-  sql_dir,
-  start_study_date,
-  end_date_missing_inclusion,
-  output_hive_path,
-  batch_size = 5000L,
-  batch_column = "batch",
-  missing_col = NULL
-) {
-  warning(
-    "univariate_episodes_pipeline() will be deprecated in a future release ",
-    "in favour of create_univariate_episodes(). Consider migrating.",
-    call. = FALSE
-  )
-
+    study_variables,
+    con,
+    person_ids = NULL,
+    concepts_table = "D3_CONCEPTS",
+    sql_dir,
+    start_study_date,
+    end_date_missing_inclusion,
+    output_hive_path,
+    batch_size = 5000L,
+    batch_column = "batch",
+    missing_col = NULL) {
   if (missing(output_hive_path) || !nzchar(output_hive_path)) {
     stop("output_hive_path must be provided and non-empty.")
   }
@@ -129,11 +116,9 @@ univariate_episodes_pipeline <- function(
     start_study_date = sprintf("'%s'", as.character(start_study_date)),
     end_study_date = sprintf("'%s'", as.character(end_date_missing_inclusion))
   )
-  run_univariate_pipeline <- function(
-    sv_subset,
-    person_filter_query,
-    output_hive_path
-  ) {
+  run_univariate_pipeline <- function(sv_subset,
+                                      person_filter_query,
+                                      output_hive_path) {
     if (nrow(sv_subset) == 0) {
       return()
     }

@@ -36,20 +36,17 @@ testthat::test_that("Univariate episodes pipeline produces expected output", {
     overwrite = TRUE
   )
 
-  testthat::expect_warning(
-    univariate_episodes_pipeline(
-      study_variables = sv_meta,
-      con = con,
-      person_ids = unique(D3_SPELLS$person_id),
-      sql_dir = sql_dir,
-      start_study_date = start_study_date,
-      end_date_missing_inclusion = end_date_missing_inclusion,
-      output_hive_path = hive_dir,
-      batch_size = 100,
-      batch_column = "batch",
-      missing_col = "missing_set_to"
-    ),
-    "will be deprecated"
+  univariate_episodes_pipeline(
+    study_variables = sv_meta,
+    con = con,
+    person_ids = unique(D3_SPELLS$person_id),
+    sql_dir = sql_dir,
+    start_study_date = start_study_date,
+    end_date_missing_inclusion = end_date_missing_inclusion,
+    output_hive_path = hive_dir,
+    batch_size = 100,
+    batch_column = "batch",
+    missing_col = "missing_set_to"
   )
 
   # Retrieve and compare to expected output
@@ -117,23 +114,20 @@ testthat::test_that("Univariate episodes pipeline trims concept timestamps to da
     overwrite = TRUE
   )
 
-  testthat::expect_warning(
-    episodeR::univariate_episodes_pipeline(
-      study_variables = sv_meta,
-      con = con,
-      person_ids = unique(D3_SPELLS$person_id),
-      sql_dir = sql_dir,
-      start_study_date = start_study_date,
-      end_date_missing_inclusion = end_date_missing_inclusion,
-      output_hive_path = hive_dir,
-      batch_size = 100,
-      batch_column = "batch",
-      missing_col = "missing_set_to"
-    ),
-    "will be deprecated"
+  episodeR::univariate_episodes_pipeline(
+    study_variables = sv_meta,
+    con = con,
+    person_ids = unique(D3_SPELLS$person_id),
+    sql_dir = sql_dir,
+    start_study_date = start_study_date,
+    end_date_missing_inclusion = end_date_missing_inclusion,
+    output_hive_path = hive_dir,
+    batch_size = 100,
+    batch_column = "batch",
+    missing_col = "missing_set_to"
   )
 
-  # check date schema, throw error if timestamp
+# check date schema, throw error if timestamp
   parquet_files <- list.files(
     hive_dir,
     pattern = "\\.parquet$",
@@ -143,25 +137,21 @@ testthat::test_that("Univariate episodes pipeline trims concept timestamps to da
   start_types <- vapply(
     parquet_files,
     function(path) {
-      arrow::read_parquet(path, as_data_frame = FALSE)$schema$GetFieldByName(
-        "start_episode"
-      )$type$ToString()
+      arrow::read_parquet(path, as_data_frame = FALSE)$schema$GetFieldByName("start_episode")$type$ToString()
     },
     character(1)
   )
   end_types <- vapply(
     parquet_files,
     function(path) {
-      arrow::read_parquet(path, as_data_frame = FALSE)$schema$GetFieldByName(
-        "end_episode"
-      )$type$ToString()
+      arrow::read_parquet(path, as_data_frame = FALSE)$schema$GetFieldByName("end_episode")$type$ToString()
     },
     character(1)
   )
   testthat::expect_true(all(start_types == "date32[day]"))
   testthat::expect_true(all(end_types == "date32[day]"))
 
-  # check values match expected
+# check values match expected
   actual <- data.table::as.data.table(
     DBI::dbGetQuery(
       con,
@@ -197,21 +187,18 @@ testthat::test_that("univariate_episodes_pipeline errors when batch column is mi
     overwrite = TRUE
   )
 
-  testthat::expect_warning(
-    testthat::expect_error(
-      univariate_episodes_pipeline(
-        study_variables = sv_meta,
-        con = con,
-        sql_dir = sql_dir,
-        start_study_date = config_test$univariate_episodes$start_study_date,
-        end_date_missing_inclusion = config_test$univariate_episodes$end_study_date,
-        output_hive_path = file.path(
-          tempdir(),
-          "univariate_episodes_hive_missing_batch"
-        )
-      ),
-      "must include a Boolean"
+  testthat::expect_error(
+    univariate_episodes_pipeline(
+      study_variables = sv_meta,
+      con = con,
+      sql_dir = sql_dir,
+      start_study_date = config_test$univariate_episodes$start_study_date,
+      end_date_missing_inclusion = config_test$univariate_episodes$end_study_date,
+      output_hive_path = file.path(
+        tempdir(),
+        "univariate_episodes_hive_missing_batch"
+      )
     ),
-    "will be deprecated"
+    "must include a Boolean"
   )
 })
